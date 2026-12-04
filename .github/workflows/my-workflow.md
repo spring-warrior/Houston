@@ -2,7 +2,8 @@
 on:
   workflow_dispatch:
 permissions:
-      contents: read
+  contents: read
+  copilot-requests: write
 engine: copilot
 network: defaults
 safe-outputs:
