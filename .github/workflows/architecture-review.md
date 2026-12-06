@@ -4,7 +4,6 @@ on:
 
 permissions:
   contents: read
-  issues: write
   copilot-requests: write
 
 engine: copilot
