@@ -1,61 +1,64 @@
 ---
 on:
   workflow_dispatch:
+
 permissions:
   contents: read
+  issues: write
   copilot-requests: write
+
 engine: copilot
+
 network: defaults
+
 safe-outputs:
   create-issue:
-  add-comment:
 ---
 
-# my-workflow
+# Repository Architecture Review
 
-Analyze the repository as a software architect.
+Analyze this repository as a senior software architect.
+
+Context:
+This repository contains the early stages of a project called Wisdom Notes.
+The goal is to help users collect, organize, search, and review personal insights and lessons learned.
 
 Review:
+
+- README clarity and completeness
 - Project structure
-- Naming conventions
-- Documentation
-- GitHub workflows
-- Open issues
+- Architecture decisions
+- Development workflow
+- GitHub Actions and automation
+- Missing requirements
+- MVP definition
 
 Identify:
+
 - Architectural risks
 - Missing documentation
-- Opportunities for simplification
-- Automation opportunities
+- Ambiguous requirements
+- Missing project structure
+- Opportunities for automation
+- Potential technical debt
 
-Produce a GitHub issue with:
-- Summary
-- Detailed findings
-- Suggested improvements
-- Expected impact
+For each finding:
 
-<!--
-## TODO: Customize this workflow
+- Explain the problem
+- Explain why it matters
+- Suggest a concrete improvement
+- Estimate impact (Low / Medium / High)
 
-The workflow has been generated based on your selections. Consider adding:
+Output:
 
-- [ ] More specific instructions for the AI
-- [ ] Error handling requirements
-- [ ] Output format specifications
-- [ ] Integration with other workflows
-- [ ] Testing and validation steps
+Create a GitHub issue titled:
 
-## Configuration Summary
+"Architecture Review Report"
 
-- **Trigger**: Manual trigger
-- **AI Engine**: copilot
-- **Safe Outputs**: create-issue, add-comment
-- **Network Access**: defaults
+The issue should contain:
 
-## Next Steps
-
-1. Review and customize the workflow content above
-2. Remove TODO sections when ready
-3. Run `gh aw compile` to generate the GitHub Actions workflow
-4. Test the workflow with a manual trigger or appropriate event
--->
+1. Executive Summary
+2. Key Findings
+3. Recommended Next Steps
+4. Proposed MVP
+5. Suggested Repository Structure
