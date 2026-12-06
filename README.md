@@ -26,3 +26,15 @@ Not decided yet.
 - Should notes be stored in files or a database?
 - Should the application be web-based or command-line?
 - What is the simplest MVP?
+
+## MVP
+
+The first version should:
+
+- Create notes
+- List notes
+- Search notes by keyword
+
+Notes may be stored in a local file.
+
+The goal is simplicity rather than scalability.
