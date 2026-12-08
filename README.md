@@ -46,7 +46,7 @@ The focus is simplicity and learning rather than scalability.
 
 ## Tech Stack
 
-Not decided yet.
+- C#.
 
 Current options:
 
