@@ -31,7 +31,7 @@ public sealed class JsonNoteStoreTests : IDisposable
         var original = new List<Note>
         {
             new() { Id = Guid.NewGuid(), Text = "First", CreatedAt = new DateTimeOffset(2026, 1, 1, 10, 0, 0, TimeSpan.Zero) },
-            new() { Id = Guid.NewGuid(), Text = "Second", CreatedAt = new DateTimeOffset(2026, 1, 2, 10, 0, 0, TimeSpan.Zero) },
+            new() { Id = Guid.NewGuid(), Text = "Second", CreatedAt = new DateTimeOffset(2026, 1, 2, 10, 0, 0, TimeSpan.Zero), Tags = ["csharp", "learning"] },
         };
 
         store.Save(original);
@@ -42,6 +42,19 @@ public sealed class JsonNoteStoreTests : IDisposable
         Assert.Equal(original[0].Text, loaded[0].Text);
         Assert.Equal(original[0].CreatedAt, loaded[0].CreatedAt);
         Assert.Equal(original[1].Text, loaded[1].Text);
+        Assert.Equal(original[1].Tags, loaded[1].Tags);
+    }
+
+    [Fact]
+    public void Load_WhenTagsAreMissing_UsesEmptyTags()
+    {
+        var path = Path.Combine(_tempDir, "legacy-notes.json");
+        File.WriteAllText(path, """[{"id":"00000000-0000-0000-0000-000000000001","text":"legacy note","createdAt":"2026-01-01T00:00:00+00:00"}]""");
+        var store = new JsonNoteStore(path);
+
+        var note = Assert.Single(store.Load());
+
+        Assert.Empty(note.Tags);
     }
 
     [Fact]

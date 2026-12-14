@@ -4,15 +4,16 @@ Wisdom Notes is a small C# console app for collecting personal insights, ideas, 
 
 ## Status
 
-**Milestone 4 implemented.** The app supports creating, viewing, searching, editing, and deleting notes with local persistence and tests.
+**Milestone 5 implemented.** The app supports creating, organizing, searching, editing, deleting, and exporting notes with local persistence and tests.
 
 ## Features
 
-- Add a note
+- Add a note with optional comma-separated tags (normalized to lowercase, duplicates removed)
 - List saved notes (newest first, with timestamp and short ID)
-- Search notes by keyword (case-insensitive, partial match)
+- Search note text and tags by keyword (case-insensitive, partial match)
 - Edit a note by its displayed ID
 - Delete a note by its displayed ID, with confirmation
+- Export all notes to Markdown, including creation timestamps and tags
 - Local JSON persistence (notes survive restarts)
 - Safe input handling (blank notes rejected, EOF/redirected input exits gracefully)
 
@@ -43,12 +44,13 @@ dotnet run --project src/WisdomNotes/WisdomNotes.csproj
 
 Menu options:
 
-1. **Add note** - enter text to save a note
+1. **Add note** - enter text and optional comma-separated tags
 2. **List notes** - show all notes, newest first
-3. **Search notes** - find notes containing a keyword
+3. **Search notes** - find notes containing a keyword in their text or tags
 4. **Edit note** - enter the note's displayed ID and replacement text
 5. **Delete note** - enter the note's displayed ID and confirm deletion
-6. **Exit**
+6. **Export Markdown** - save all notes to a Markdown file
+7. **Exit**
 
 Example session:
 
@@ -57,10 +59,14 @@ Example session:
 1. Add note
 2. List notes
 3. Search notes
-4. Exit
+4. Edit note
+5. Delete note
+6. Export Markdown
+7. Exit
 
 Choose: 1
 Enter note: Small habits compound.
+Enter tags (comma-separated, optional): habits, reflection
 Note saved.
 ```
 
@@ -91,10 +97,11 @@ rm -f ~/.local/share/WisdomNotes/notes.json
 ```text
 .github/workflows/ci.yml          Build/test CI
 src/WisdomNotes/                  Console app
-  Models/Note.cs                  Note model (Id, Text, CreatedAt)
+  Models/Note.cs                  Note model (Id, Text, CreatedAt, Tags)
   Storage/INoteStore.cs           Storage abstraction
   Storage/JsonNoteStore.cs        JSON file store (atomic writes)
   NoteService.cs                  Note operations (add/list/search/update/delete)
+  MarkdownNoteExporter.cs         Markdown generation and file export
   ConsoleApp.cs                   Console menu/UI
   Program.cs                      App entry point
 tests/WisdomNotes.Tests/          xUnit tests
@@ -111,8 +118,8 @@ These decisions resolve the initial MVP open questions:
 - **Storage:** local JSON file (no database) for simplicity and portability.
 - **Interface:** CLI only.
 - **Users:** single-user, local machine.
-- **Milestone 4 includes:** create, list, search, edit, delete, persistence.
-- **Deferred:** tags/categories, export, sync, multi-user, AI features.
+- **Milestone 5 includes:** create, list, search text and tags, edit, delete, persistence, Markdown export.
+- **Deferred:** sync, multi-user, AI features.
 
 ## Acceptance criteria
 
@@ -122,6 +129,8 @@ The MVP is considered complete when:
 - [x] Notes are persisted to a local JSON file and remain available after restart.
 - [x] A user can list all saved notes.
 - [x] A user can search notes by keyword (case-insensitive).
+- [x] Notes support normalized tags, persisted across restarts and searchable.
+- [x] All notes can be exported to Markdown with timestamps and tags.
 - [x] A user can edit an existing note without changing its ID or creation time.
 - [x] A user can delete an existing note after confirming.
 - [x] Empty/whitespace notes are not saved.
@@ -160,4 +169,4 @@ Run the published binary from `./artifacts/publish/linux-x64/`.
 - **M2 (done):** search, list formatting, input hardening, README update
 - **M3 (done):** CI, editorconfig, release-ready docs, MVP acceptance criteria
 - **M4 (done):** edit/delete notes with persistence and confirmation
-- **Next:** tags/categories, export to Markdown, richer search
+- **M5 (done):** tags, rich search, Markdown export

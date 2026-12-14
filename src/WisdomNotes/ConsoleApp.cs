@@ -38,7 +38,8 @@ public sealed class ConsoleApp
             _output.WriteLine("3. Search notes");
             _output.WriteLine("4. Edit note");
             _output.WriteLine("5. Delete note");
-            _output.WriteLine("6. Exit");
+            _output.WriteLine("6. Export Markdown");
+            _output.WriteLine("7. Exit");
             _output.WriteLine();
             _output.Write("Choose: ");
 
@@ -84,9 +85,12 @@ public sealed class ConsoleApp
                 DeleteNote();
                 return false;
             case "6":
+                ExportMarkdown();
+                return false;
+            case "7":
                 return true;
             default:
-                _output.WriteLine("Unknown option. Please choose 1-6.");
+                _output.WriteLine("Unknown option. Please choose 1-7.");
                 return false;
         }
     }
@@ -101,7 +105,15 @@ public sealed class ConsoleApp
             return;
         }
 
-        var note = _service.Add(text);
+        _output.Write("Enter tags (comma-separated, optional): ");
+        var tags = ReadLine();
+        if (tags is null)
+        {
+            _output.WriteLine("No input received. Nothing saved.");
+            return;
+        }
+
+        var note = _service.Add(text, tags: tags);
         if (note is null)
         {
             _output.WriteLine("Note was empty. Nothing saved.");
@@ -260,11 +272,43 @@ public sealed class ConsoleApp
         }
     }
 
+    private void ExportMarkdown()
+    {
+        _output.Write("Export file path: ");
+        var path = ReadLine();
+        if (path is null)
+        {
+            _output.WriteLine("No input received. Nothing exported.");
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            _output.WriteLine("Export path was empty. Nothing exported.");
+            return;
+        }
+
+        try
+        {
+            MarkdownNoteExporter.Export(path.Trim(), _service.GetAll());
+            _output.WriteLine($"Notes exported to \"{path.Trim()}\".");
+        }
+        catch (IOException)
+        {
+            _output.WriteLine("Could not write the Markdown export file.");
+        }
+        catch (UnauthorizedAccessException)
+        {
+            _output.WriteLine("You do not have permission to write the Markdown export file.");
+        }
+    }
+
     private void PrintNote(Note note)
     {
         var timestamp = note.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm");
         var shortId = note.Id.ToString("N")[..8];
-        _output.WriteLine($"- [{timestamp}] ({shortId}) {note.Text}");
+        var tags = note.Tags.Count > 0 ? $" [tags: {string.Join(", ", note.Tags)}]" : string.Empty;
+        _output.WriteLine($"- [{timestamp}] ({shortId}) {note.Text}{tags}");
     }
 
     private string? ReadLine()
