@@ -4,13 +4,15 @@ Wisdom Notes is a small C# console app for collecting personal insights, ideas, 
 
 ## Status
 
-**MVP (v0.1 scope) implemented.** The app supports the core note workflow with local persistence and tests.
+**Milestone 4 implemented.** The app supports creating, viewing, searching, editing, and deleting notes with local persistence and tests.
 
-## MVP features
+## Features
 
 - Add a note
 - List saved notes (newest first, with timestamp and short ID)
 - Search notes by keyword (case-insensitive, partial match)
+- Edit a note by its displayed ID
+- Delete a note by its displayed ID, with confirmation
 - Local JSON persistence (notes survive restarts)
 - Safe input handling (blank notes rejected, EOF/redirected input exits gracefully)
 
@@ -44,7 +46,9 @@ Menu options:
 1. **Add note** - enter text to save a note
 2. **List notes** - show all notes, newest first
 3. **Search notes** - find notes containing a keyword
-4. **Exit**
+4. **Edit note** - enter the note's displayed ID and replacement text
+5. **Delete note** - enter the note's displayed ID and confirm deletion
+6. **Exit**
 
 Example session:
 
@@ -90,7 +94,7 @@ src/WisdomNotes/                  Console app
   Models/Note.cs                  Note model (Id, Text, CreatedAt)
   Storage/INoteStore.cs           Storage abstraction
   Storage/JsonNoteStore.cs        JSON file store (atomic writes)
-  NoteService.cs                  Note operations (add/list/search)
+  NoteService.cs                  Note operations (add/list/search/update/delete)
   ConsoleApp.cs                   Console menu/UI
   Program.cs                      App entry point
 tests/WisdomNotes.Tests/          xUnit tests
@@ -107,10 +111,10 @@ These decisions resolve the initial MVP open questions:
 - **Storage:** local JSON file (no database) for simplicity and portability.
 - **Interface:** CLI only.
 - **Users:** single-user, local machine.
-- **MVP includes:** create, list, search, persistence.
-- **Deferred (post-MVP):** edit/delete notes, tags/categories, export, sync, multi-user, AI features.
+- **Milestone 4 includes:** create, list, search, edit, delete, persistence.
+- **Deferred:** tags/categories, export, sync, multi-user, AI features.
 
-## MVP acceptance criteria
+## Acceptance criteria
 
 The MVP is considered complete when:
 
@@ -118,6 +122,8 @@ The MVP is considered complete when:
 - [x] Notes are persisted to a local JSON file and remain available after restart.
 - [x] A user can list all saved notes.
 - [x] A user can search notes by keyword (case-insensitive).
+- [x] A user can edit an existing note without changing its ID or creation time.
+- [x] A user can delete an existing note after confirming.
 - [x] Empty/whitespace notes are not saved.
 - [x] Missing/corrupt storage file does not crash the app.
 - [x] Automated tests cover core storage and note operations.
@@ -153,4 +159,5 @@ Run the published binary from `./artifacts/publish/linux-x64/`.
 - **M1 (done):** persistent note core + tests
 - **M2 (done):** search, list formatting, input hardening, README update
 - **M3 (done):** CI, editorconfig, release-ready docs, MVP acceptance criteria
-- **Next (post-MVP):** edit/delete notes, tags/categories, export to Markdown, richer search
+- **M4 (done):** edit/delete notes with persistence and confirmation
+- **Next:** tags/categories, export to Markdown, richer search

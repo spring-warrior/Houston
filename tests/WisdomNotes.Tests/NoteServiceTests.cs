@@ -38,6 +38,67 @@ public sealed class NoteServiceTests
     }
 
     [Fact]
+    public void Update_ValidText_SavesUpdatedNoteAndPreservesIdentityAndCreationTime()
+    {
+        var createdAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var original = new Note { Text = "original", CreatedAt = createdAt };
+        var store = new InMemoryNoteStore([original]);
+        var service = new NoteService(store);
+
+        var updated = service.Update(original.Id, "  revised note  ");
+
+        Assert.NotNull(updated);
+        Assert.Equal("revised note", updated!.Text);
+        Assert.Equal(original.Id, updated.Id);
+        Assert.Equal(createdAt, updated.CreatedAt);
+        Assert.Single(store.SavedNotes);
+        Assert.Equal("revised note", store.SavedNotes[0].Text);
+    }
+
+    [Fact]
+    public void Update_UnknownIdOrEmptyText_ReturnsNullWithoutSaving()
+    {
+        var original = new Note { Text = "original" };
+        var store = new InMemoryNoteStore([original]);
+        var service = new NoteService(store);
+
+        Assert.Null(service.Update(Guid.NewGuid(), "updated"));
+        Assert.Null(service.Update(original.Id, " "));
+        Assert.Null(service.Update(Guid.Empty, "updated"));
+
+        Assert.Empty(store.SavedNotes);
+        Assert.Equal("original", service.GetAll()[0].Text);
+    }
+
+    [Fact]
+    public void Delete_ExistingNote_RemovesAndSavesIt()
+    {
+        var original = new Note { Text = "remove me" };
+        var store = new InMemoryNoteStore([original]);
+        var service = new NoteService(store);
+
+        var deleted = service.Delete(original.Id);
+
+        Assert.True(deleted);
+        Assert.Equal(0, service.Count);
+        Assert.Empty(store.SavedNotes);
+    }
+
+    [Fact]
+    public void Delete_UnknownId_ReturnsFalseWithoutSaving()
+    {
+        var original = new Note { Text = "keep me" };
+        var store = new InMemoryNoteStore([original]);
+        var service = new NoteService(store);
+
+        Assert.False(service.Delete(Guid.NewGuid()));
+        Assert.False(service.Delete(Guid.Empty));
+
+        Assert.Empty(store.SavedNotes);
+        Assert.Equal("keep me", service.GetAll()[0].Text);
+    }
+
+    [Fact]
     public void GetAll_ReturnsNotesNewestFirst()
     {
         var older = new Note { Text = "older", CreatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero) };
@@ -125,6 +186,34 @@ public sealed class NoteServiceTests
             var notes = service2.GetAll();
             Assert.Single(notes);
             Assert.Equal("remember this", notes[0].Text);
+        }
+        finally
+        {
+            var dir = Path.GetDirectoryName(path);
+            if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir))
+            {
+                Directory.Delete(dir, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public void UpdateAndDelete_PersistAcrossServiceInstances()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "WisdomNotesTests", Guid.NewGuid().ToString("N"), "notes.json");
+        try
+        {
+            var service1 = new NoteService(new JsonNoteStore(path));
+            var note = service1.Add("original");
+            Assert.NotNull(note);
+            Assert.NotNull(service1.Update(note!.Id, "updated"));
+
+            var service2 = new NoteService(new JsonNoteStore(path));
+            Assert.Equal("updated", Assert.Single(service2.GetAll()).Text);
+            Assert.True(service2.Delete(note.Id));
+
+            var service3 = new NoteService(new JsonNoteStore(path));
+            Assert.Empty(service3.GetAll());
         }
         finally
         {

@@ -37,6 +37,43 @@ public sealed class NoteService
         return note;
     }
 
+    public Note? Update(Guid id, string? text)
+    {
+        if (id == Guid.Empty || string.IsNullOrWhiteSpace(text))
+        {
+            return null;
+        }
+
+        var index = _notes.FindIndex(note => note.Id == id);
+        if (index < 0)
+        {
+            return null;
+        }
+
+        var updatedNote = _notes[index] with { Text = text.Trim() };
+        _notes[index] = updatedNote;
+        _store.Save(_notes);
+        return updatedNote;
+    }
+
+    public bool Delete(Guid id)
+    {
+        if (id == Guid.Empty)
+        {
+            return false;
+        }
+
+        var index = _notes.FindIndex(note => note.Id == id);
+        if (index < 0)
+        {
+            return false;
+        }
+
+        _notes.RemoveAt(index);
+        _store.Save(_notes);
+        return true;
+    }
+
     public IReadOnlyList<Note> Search(string? query)
     {
         if (string.IsNullOrWhiteSpace(query))

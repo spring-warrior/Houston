@@ -36,7 +36,9 @@ public sealed class ConsoleApp
             _output.WriteLine("1. Add note");
             _output.WriteLine("2. List notes");
             _output.WriteLine("3. Search notes");
-            _output.WriteLine("4. Exit");
+            _output.WriteLine("4. Edit note");
+            _output.WriteLine("5. Delete note");
+            _output.WriteLine("6. Exit");
             _output.WriteLine();
             _output.Write("Choose: ");
 
@@ -76,9 +78,15 @@ public sealed class ConsoleApp
                 SearchNotes();
                 return false;
             case "4":
+                UpdateNote();
+                return false;
+            case "5":
+                DeleteNote();
+                return false;
+            case "6":
                 return true;
             default:
-                _output.WriteLine("Unknown option. Please choose 1-4.");
+                _output.WriteLine("Unknown option. Please choose 1-6.");
                 return false;
         }
     }
@@ -101,6 +109,105 @@ public sealed class ConsoleApp
         }
 
         _output.WriteLine("Note saved.");
+    }
+
+    private void UpdateNote()
+    {
+        var note = SelectNote();
+        if (note is null)
+        {
+            return;
+        }
+
+        _output.Write("Enter updated note: ");
+        var text = ReadLine();
+        if (text is null)
+        {
+            _output.WriteLine("No input received. Nothing changed.");
+            return;
+        }
+
+        if (_service.Update(note.Id, text) is null)
+        {
+            _output.WriteLine("Note was empty. Nothing changed.");
+            return;
+        }
+
+        _output.WriteLine("Note updated.");
+    }
+
+    private void DeleteNote()
+    {
+        var note = SelectNote();
+        if (note is null)
+        {
+            return;
+        }
+
+        _output.Write($"Delete note \"{note.Text}\"? (y/N): ");
+        var confirmation = ReadLine();
+        if (confirmation is null)
+        {
+            _output.WriteLine("No input received. Note was not deleted.");
+            return;
+        }
+
+        if (!string.Equals(confirmation.Trim(), "y", StringComparison.OrdinalIgnoreCase))
+        {
+            _output.WriteLine("Deletion cancelled.");
+            return;
+        }
+
+        _service.Delete(note.Id);
+        _output.WriteLine("Note deleted.");
+    }
+
+    private Note? SelectNote()
+    {
+        var notes = _service.GetAll();
+        if (notes.Count == 0)
+        {
+            _output.WriteLine("No notes available.");
+            return null;
+        }
+
+        _output.WriteLine($"Your notes ({notes.Count}):");
+        foreach (var note in notes)
+        {
+            PrintNote(note);
+        }
+
+        _output.Write("Enter note ID: ");
+        var id = ReadLine();
+        if (id is null)
+        {
+            _output.WriteLine("No input received.");
+            return null;
+        }
+
+        var idPrefix = id.Trim();
+        if (idPrefix.Length == 0)
+        {
+            _output.WriteLine("Note ID was empty.");
+            return null;
+        }
+
+        var matches = notes
+            .Where(note => note.Id.ToString("N").StartsWith(idPrefix, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        if (matches.Count == 0)
+        {
+            _output.WriteLine("No note found with that ID.");
+            return null;
+        }
+
+        if (matches.Count > 1)
+        {
+            _output.WriteLine("That ID is ambiguous. Enter more characters.");
+            return null;
+        }
+
+        return matches[0];
     }
 
     private void ListNotes()
