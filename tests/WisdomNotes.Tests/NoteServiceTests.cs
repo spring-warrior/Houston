@@ -38,6 +38,19 @@ public sealed class NoteServiceTests
     }
 
     [Fact]
+    public void Add_NormalizesTagsAndRemovesDuplicates()
+    {
+        var store = new InMemoryNoteStore();
+        var service = new NoteService(store);
+
+        var note = service.Add("A useful note", tags: " CSharp, programming, csharp, , PROGRAMMING ");
+
+        Assert.NotNull(note);
+        Assert.Equal(["csharp", "programming"], note!.Tags);
+        Assert.Equal(note.Tags, Assert.Single(store.SavedNotes).Tags);
+    }
+
+    [Fact]
     public void Update_ValidText_SavesUpdatedNoteAndPreservesIdentityAndCreationTime()
     {
         var createdAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
@@ -138,6 +151,21 @@ public sealed class NoteServiceTests
 
         Assert.Single(matches);
         Assert.Equal("Read Deep Work", matches[0].Text);
+    }
+
+    [Fact]
+    public void Search_MatchesTagsCaseInsensitively()
+    {
+        var store = new InMemoryNoteStore([
+            new Note { Text = "A useful note", Tags = ["programming"] },
+            new Note { Text = "Take a walk" },
+        ]);
+        var service = new NoteService(store);
+
+        var matches = service.Search("PROGRAM");
+
+        Assert.Single(matches);
+        Assert.Equal("A useful note", matches[0].Text);
     }
 
     [Fact]

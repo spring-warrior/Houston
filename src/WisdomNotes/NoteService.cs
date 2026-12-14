@@ -19,7 +19,7 @@ public sealed class NoteService
         return OrderNewestFirst(_notes);
     }
 
-    public Note? Add(string? text, DateTimeOffset? createdAt = null)
+    public Note? Add(string? text, DateTimeOffset? createdAt = null, string? tags = null)
     {
         if (string.IsNullOrWhiteSpace(text))
         {
@@ -30,6 +30,7 @@ public sealed class NoteService
         {
             Text = text.Trim(),
             CreatedAt = createdAt ?? DateTimeOffset.UtcNow,
+            Tags = NormalizeTags(tags),
         };
 
         _notes.Add(note);
@@ -82,7 +83,9 @@ public sealed class NoteService
         }
 
         var term = query.Trim();
-        var matches = _notes.Where(n => n.Text.Contains(term, StringComparison.OrdinalIgnoreCase));
+        var matches = _notes.Where(n =>
+            n.Text.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+            n.Tags.Any(tag => tag.Contains(term, StringComparison.OrdinalIgnoreCase)));
         return OrderNewestFirst(matches);
     }
 
@@ -92,6 +95,20 @@ public sealed class NoteService
     {
         return notes
             .OrderByDescending(n => n.CreatedAt)
+            .ToList();
+    }
+
+    private static IReadOnlyList<string> NormalizeTags(string? tags)
+    {
+        if (string.IsNullOrWhiteSpace(tags))
+        {
+            return [];
+        }
+
+        return tags
+            .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .Select(tag => tag.ToLowerInvariant())
+            .Distinct(StringComparer.Ordinal)
             .ToList();
     }
 }
