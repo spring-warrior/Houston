@@ -10,7 +10,7 @@ public sealed class ConsoleAppTests
     {
         var store = new InMemoryNoteStore();
         var service = new NoteService(store);
-        var input = new StringReader("1\nA small lesson\n\n2\n\n4\n");
+        var input = new StringReader("1\nA small lesson\n\n2\n\n6\n");
         var output = new StringWriter();
         var app = new ConsoleApp(service, input, output, clearScreen: false);
 
@@ -30,7 +30,7 @@ public sealed class ConsoleAppTests
             new Note { Text = "Take a walk", CreatedAt = new DateTimeOffset(2026, 1, 2, 0, 0, 0, TimeSpan.Zero) },
         ]);
         var service = new NoteService(store);
-        var input = new StringReader("3\ndeep\n\n4\n");
+        var input = new StringReader("3\ndeep\n\n6\n");
         var output = new StringWriter();
         var app = new ConsoleApp(service, input, output, clearScreen: false);
 
@@ -47,7 +47,7 @@ public sealed class ConsoleAppTests
     {
         var store = new InMemoryNoteStore([new Note { Text = "Something else" }]);
         var service = new NoteService(store);
-        var input = new StringReader("3\nmissing\n\n4\n");
+        var input = new StringReader("3\nmissing\n\n6\n");
         var output = new StringWriter();
         var app = new ConsoleApp(service, input, output, clearScreen: false);
 
@@ -61,7 +61,7 @@ public sealed class ConsoleAppTests
     {
         var store = new InMemoryNoteStore();
         var service = new NoteService(store);
-        var input = new StringReader("1\n   \n\n4\n");
+        var input = new StringReader("1\n   \n\n6\n");
         var output = new StringWriter();
         var app = new ConsoleApp(service, input, output, clearScreen: false);
 
@@ -91,13 +91,76 @@ public sealed class ConsoleAppTests
     {
         var store = new InMemoryNoteStore();
         var service = new NoteService(store);
-        var input = new StringReader("9\n\n4\n");
+        var input = new StringReader("9\n\n6\n");
         var output = new StringWriter();
         var app = new ConsoleApp(service, input, output, clearScreen: false);
 
         app.Run();
 
-        Assert.Contains("Unknown option. Please choose 1-4.", output.ToString());
+        Assert.Contains("Unknown option. Please choose 1-6.", output.ToString());
+    }
+
+    [Fact]
+    public void UpdateNote_UsesDisplayedIdAndShowsUpdatedText()
+    {
+        var note = new Note { Text = "before" };
+        var store = new InMemoryNoteStore([note]);
+        var service = new NoteService(store);
+        var input = new StringReader($"4\n{note.Id.ToString("N")[..8]}\nafter\n\n6\n");
+        var output = new StringWriter();
+        var app = new ConsoleApp(service, input, output, clearScreen: false);
+
+        app.Run();
+
+        Assert.Contains("Note updated.", output.ToString());
+        Assert.Equal("after", Assert.Single(service.GetAll()).Text);
+    }
+
+    [Fact]
+    public void UpdateNote_EmptyIdDoesNotSelectNote()
+    {
+        var note = new Note { Text = "before" };
+        var service = new NoteService(new InMemoryNoteStore([note]));
+        var input = new StringReader("4\n\n\n6\n");
+        var output = new StringWriter();
+        var app = new ConsoleApp(service, input, output, clearScreen: false);
+
+        app.Run();
+
+        Assert.Contains("Note ID was empty.", output.ToString());
+        Assert.Equal("before", Assert.Single(service.GetAll()).Text);
+    }
+
+    [Fact]
+    public void DeleteNote_RequiresConfirmation()
+    {
+        var note = new Note { Text = "keep this" };
+        var store = new InMemoryNoteStore([note]);
+        var service = new NoteService(store);
+        var input = new StringReader($"5\n{note.Id.ToString("N")[..8]}\nn\n\n6\n");
+        var output = new StringWriter();
+        var app = new ConsoleApp(service, input, output, clearScreen: false);
+
+        app.Run();
+
+        Assert.Contains("Deletion cancelled.", output.ToString());
+        Assert.Equal("keep this", Assert.Single(service.GetAll()).Text);
+    }
+
+    [Fact]
+    public void DeleteNote_Confirmed_RemovesNote()
+    {
+        var note = new Note { Text = "remove this" };
+        var store = new InMemoryNoteStore([note]);
+        var service = new NoteService(store);
+        var input = new StringReader($"5\n{note.Id.ToString("N")[..8]}\ny\n\n6\n");
+        var output = new StringWriter();
+        var app = new ConsoleApp(service, input, output, clearScreen: false);
+
+        app.Run();
+
+        Assert.Contains("Note deleted.", output.ToString());
+        Assert.Empty(service.GetAll());
     }
 
     private sealed class InMemoryNoteStore : INoteStore
