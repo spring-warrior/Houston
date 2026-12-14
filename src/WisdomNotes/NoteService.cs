@@ -1,0 +1,60 @@
+using WisdomNotes.Models;
+using WisdomNotes.Storage;
+
+namespace WisdomNotes;
+
+public sealed class NoteService
+{
+    private readonly INoteStore _store;
+    private readonly List<Note> _notes;
+
+    public NoteService(INoteStore store)
+    {
+        _store = store ?? throw new ArgumentNullException(nameof(store));
+        _notes = _store.Load().ToList();
+    }
+
+    public IReadOnlyList<Note> GetAll()
+    {
+        return OrderNewestFirst(_notes);
+    }
+
+    public Note? Add(string? text, DateTimeOffset? createdAt = null)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return null;
+        }
+
+        var note = new Note
+        {
+            Text = text.Trim(),
+            CreatedAt = createdAt ?? DateTimeOffset.UtcNow,
+        };
+
+        _notes.Add(note);
+        _store.Save(_notes);
+        return note;
+    }
+
+    public IReadOnlyList<Note> Search(string? query)
+    {
+        if (string.IsNullOrWhiteSpace(query))
+        {
+            return [];
+        }
+
+        var term = query.Trim();
+        var matches = _notes.Where(n => n.Text.Contains(term, StringComparison.OrdinalIgnoreCase));
+        return OrderNewestFirst(matches);
+    }
+
+    public int Count => _notes.Count;
+
+    private static IReadOnlyList<Note> OrderNewestFirst(IEnumerable<Note> notes)
+    {
+        return notes
+            .OrderByDescending(n => n.CreatedAt)
+            .ToList();
+    }
+}
