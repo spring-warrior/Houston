@@ -20,9 +20,16 @@ public sealed class ConsoleApp
 
     public static ConsoleApp CreateDefault(string? storagePath = null)
     {
-        var path = storagePath ?? JsonNoteStore.GetDefaultPath();
-        var store = new JsonNoteStore(path);
-        var service = new NoteService(store);
+        var path = storagePath ?? SqliteNoteRepository.GetDefaultPath();
+        var legacyJsonPath = Path.ChangeExtension(path, ".json");
+        if (string.Equals(Path.GetExtension(path), ".json", StringComparison.OrdinalIgnoreCase))
+        {
+            legacyJsonPath = path;
+            path = Path.ChangeExtension(path, ".db");
+        }
+
+        var repository = new SqliteNoteRepository(path, legacyJsonPath);
+        var service = new NoteService(repository);
         return new ConsoleApp(service, Console.In, Console.Out, clearScreen: !Console.IsOutputRedirected);
     }
 

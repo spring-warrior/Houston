@@ -207,7 +207,7 @@ public sealed class ConsoleAppTests
         Assert.Empty(service.GetAll());
     }
 
-    private sealed class InMemoryNoteStore : INoteStore
+    private sealed class InMemoryNoteStore : INoteRepository
     {
         private readonly List<Note> _notes;
 
@@ -218,13 +218,42 @@ public sealed class ConsoleAppTests
 
         public List<Note> SavedNotes { get; private set; } = [];
 
-        public IReadOnlyList<Note> Load() => _notes.ToList();
+        public IReadOnlyList<Note> GetAll() => _notes.OrderByDescending(note => note.CreatedAt).ToList();
 
-        public void Save(IReadOnlyList<Note> notes)
+        public IReadOnlyList<Note> Search(string query) =>
+            GetAll().Where(note =>
+                note.Text.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                note.Tags.Any(tag => tag.Contains(query, StringComparison.OrdinalIgnoreCase))).ToList();
+
+        public Note? Find(Guid id) => _notes.FirstOrDefault(note => note.Id == id);
+
+        public void Add(Note note)
         {
-            SavedNotes = notes.ToList();
-            _notes.Clear();
-            _notes.AddRange(notes);
+            _notes.Add(note);
+            SavedNotes = _notes.ToList();
         }
+
+        public void Update(Note note)
+        {
+            var index = _notes.FindIndex(existing => existing.Id == note.Id);
+            if (index >= 0)
+            {
+                _notes[index] = note;
+                SavedNotes = _notes.ToList();
+            }
+        }
+
+        public bool Delete(Guid id)
+        {
+            var deleted = _notes.RemoveAll(note => note.Id == id) > 0;
+            if (deleted)
+            {
+                SavedNotes = _notes.ToList();
+            }
+
+            return deleted;
+        }
+
+        public int Count => _notes.Count;
     }
 }

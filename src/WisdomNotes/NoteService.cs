@@ -5,19 +5,14 @@ namespace WisdomNotes;
 
 public sealed class NoteService
 {
-    private readonly INoteStore _store;
-    private readonly List<Note> _notes;
+    private readonly INoteRepository _repository;
 
-    public NoteService(INoteStore store)
+    public NoteService(INoteRepository repository)
     {
-        _store = store ?? throw new ArgumentNullException(nameof(store));
-        _notes = _store.Load().ToList();
+        _repository = repository ?? throw new ArgumentNullException(nameof(repository));
     }
 
-    public IReadOnlyList<Note> GetAll()
-    {
-        return OrderNewestFirst(_notes);
-    }
+    public IReadOnlyList<Note> GetAll() => _repository.GetAll();
 
     public Note? Add(string? text, DateTimeOffset? createdAt = null, string? tags = null)
     {
@@ -33,8 +28,7 @@ public sealed class NoteService
             Tags = NormalizeTags(tags),
         };
 
-        _notes.Add(note);
-        _store.Save(_notes);
+        _repository.Add(note);
         return note;
     }
 
@@ -45,15 +39,14 @@ public sealed class NoteService
             return null;
         }
 
-        var index = _notes.FindIndex(note => note.Id == id);
-        if (index < 0)
+        var existing = _repository.Find(id);
+        if (existing is null)
         {
             return null;
         }
 
-        var updatedNote = _notes[index] with { Text = text.Trim() };
-        _notes[index] = updatedNote;
-        _store.Save(_notes);
+        var updatedNote = existing with { Text = text.Trim() };
+        _repository.Update(updatedNote);
         return updatedNote;
     }
 
@@ -64,15 +57,7 @@ public sealed class NoteService
             return false;
         }
 
-        var index = _notes.FindIndex(note => note.Id == id);
-        if (index < 0)
-        {
-            return false;
-        }
-
-        _notes.RemoveAt(index);
-        _store.Save(_notes);
-        return true;
+        return _repository.Delete(id);
     }
 
     public IReadOnlyList<Note> Search(string? query)
@@ -82,21 +67,10 @@ public sealed class NoteService
             return [];
         }
 
-        var term = query.Trim();
-        var matches = _notes.Where(n =>
-            n.Text.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-            n.Tags.Any(tag => tag.Contains(term, StringComparison.OrdinalIgnoreCase)));
-        return OrderNewestFirst(matches);
+        return _repository.Search(query.Trim());
     }
 
-    public int Count => _notes.Count;
-
-    private static IReadOnlyList<Note> OrderNewestFirst(IEnumerable<Note> notes)
-    {
-        return notes
-            .OrderByDescending(n => n.CreatedAt)
-            .ToList();
-    }
+    public int Count => _repository.Count;
 
     private static IReadOnlyList<string> NormalizeTags(string? tags)
     {
