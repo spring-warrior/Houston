@@ -30,6 +30,7 @@ Tasks:
 2. Determine the current project maturity.
 3. Define a practical development roadmap.
 4. Break work into incremental releases.
+5. Preserve the README's completed M1-M3 and post-MVP scope decisions.
 
 Create a GitHub issue titled:
 
@@ -39,11 +40,13 @@ The issue must contain:
 
 ## Current State
 
-Summarize what already exists.
+Summarize the implemented C#/.NET 10 console app, JSON persistence,
+add/list/search features, xUnit tests, and GitHub Actions CI.
 
 ## MVP
 
-Describe the smallest useful version of the product.
+Describe the implemented MVP scope and verify it against the README acceptance
+criteria.
 
 ## Version 0.2
 

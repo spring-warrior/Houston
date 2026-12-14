@@ -14,7 +14,7 @@ safe-outputs:
   create-issue:
 ---
 
-# Wisdom Notes MVP Planner
+# Wisdom Notes Post-MVP Roadmap Planner
 
 Act as an experienced product architect and software developer.
 
@@ -27,32 +27,37 @@ Wisdom Notes is an application for collecting, organizing, and reviewing persona
 Tasks:
 
 1. Analyze the README.
-2. Define the simplest possible MVP.
-3. Identify assumptions and open questions.
-4. Propose a minimal technical approach.
-5. Break the MVP into implementation steps.
+2. Confirm which MVP features are already implemented.
+3. Identify the smallest useful post-MVP increment.
+4. Keep the roadmap aligned with the explicitly deferred features.
+5. Break the work into implementation steps.
 
-For the MVP determine:
+For the next increment determine:
 
 - Core user goal
-- Essential features
-- Features that should be postponed
-- Recommended storage approach
-- Recommended application type (CLI, web, desktop, etc.)
+- Essential post-MVP features
+- Features that should remain deferred
+- Recommended storage and interface changes
+- Recommended technical approach
 
 Create a GitHub issue titled:
 
-"MVP Roadmap for Wisdom Notes"
+"Post-MVP Roadmap for Wisdom Notes"
 
 The issue must contain:
 
 ## Executive Summary
 
-A short description of the proposed MVP.
+A short description of the completed MVP and the recommended next increment.
 
-## MVP Scope
+## MVP Status
 
-List only the features required for the first release.
+Summarize the implemented C#/.NET 10 console app, local JSON persistence,
+add/list/search workflows, test coverage, and README acceptance criteria.
+
+## Next Increment
+
+List only the features that provide the next useful post-MVP value.
 
 ## Deferred Features
 

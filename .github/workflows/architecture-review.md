@@ -19,8 +19,9 @@ safe-outputs:
 Analyze this repository as a senior software architect.
 
 Context:
-This repository contains the early stages of a project called Wisdom Notes.
-The goal is to help users collect, organize, search, and review personal insights and lessons learned.
+Wisdom Notes is an implemented C#/.NET 10 console application for collecting,
+listing, searching, and persisting personal insights and lessons learned.
+The MVP status and acceptance criteria are documented in README.md.
 
 Review:
 
@@ -30,7 +31,17 @@ Review:
 - Development workflow
 - GitHub Actions and automation
 - Missing requirements
-- MVP definition
+- MVP implementation and acceptance criteria
+
+Verify findings against the repository implementation and README, especially:
+
+- C# / .NET 10 with `net10.0`
+- The `WisdomNotes.sln` build and test workflow
+- Local JSON persistence and atomic writes
+- The console add/list/search interface
+- Single-user, local-only scope
+- Deferred features such as edit/delete, tags/categories, Markdown export,
+  sync, multi-user support, and AI features
 
 Identify:
 
@@ -59,5 +70,6 @@ The issue should contain:
 1. Executive Summary
 2. Key Findings
 3. Recommended Next Steps
-4. Proposed MVP
-5. Suggested Repository Structure
+4. MVP Implementation Status
+5. Post-MVP Roadmap
+6. Suggested Repository Structure

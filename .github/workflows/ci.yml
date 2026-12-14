@@ -26,7 +26,7 @@ jobs:
         run: dotnet restore WisdomNotes.sln
 
       - name: Build
-        run: dotnet build WisdomNotes.sln --configuration Release --no-restore
+        run: dotnet build WisdomNotes.sln --configuration Release --no-restore --warnaserror
 
       - name: Test
         run: dotnet test WisdomNotes.sln --configuration Release --no-build --verbosity normal
