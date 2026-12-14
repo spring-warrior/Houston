@@ -204,11 +204,11 @@ public sealed class NoteServiceTests
         var path = Path.Combine(Path.GetTempPath(), "WisdomNotesTests", Guid.NewGuid().ToString("N"), "notes.json");
         try
         {
-            var store1 = new JsonNoteStore(path);
+            var store1 = new JsonNoteRepository(new JsonNoteStore(path));
             var service1 = new NoteService(store1);
             service1.Add("remember this");
 
-            var store2 = new JsonNoteStore(path);
+            var store2 = new JsonNoteRepository(new JsonNoteStore(path));
             var service2 = new NoteService(store2);
 
             var notes = service2.GetAll();
@@ -231,16 +231,16 @@ public sealed class NoteServiceTests
         var path = Path.Combine(Path.GetTempPath(), "WisdomNotesTests", Guid.NewGuid().ToString("N"), "notes.json");
         try
         {
-            var service1 = new NoteService(new JsonNoteStore(path));
+            var service1 = new NoteService(new JsonNoteRepository(new JsonNoteStore(path)));
             var note = service1.Add("original");
             Assert.NotNull(note);
             Assert.NotNull(service1.Update(note!.Id, "updated"));
 
-            var service2 = new NoteService(new JsonNoteStore(path));
+            var service2 = new NoteService(new JsonNoteRepository(new JsonNoteStore(path)));
             Assert.Equal("updated", Assert.Single(service2.GetAll()).Text);
             Assert.True(service2.Delete(note.Id));
 
-            var service3 = new NoteService(new JsonNoteStore(path));
+            var service3 = new NoteService(new JsonNoteRepository(new JsonNoteStore(path)));
             Assert.Empty(service3.GetAll());
         }
         finally
@@ -253,7 +253,7 @@ public sealed class NoteServiceTests
         }
     }
 
-    private sealed class InMemoryNoteStore : INoteStore
+    private sealed class InMemoryNoteStore : INoteRepository
     {
         private readonly List<Note> _notes;
 
@@ -264,13 +264,42 @@ public sealed class NoteServiceTests
 
         public List<Note> SavedNotes { get; private set; } = [];
 
-        public IReadOnlyList<Note> Load() => _notes.ToList();
+        public IReadOnlyList<Note> GetAll() => _notes.OrderByDescending(note => note.CreatedAt).ToList();
 
-        public void Save(IReadOnlyList<Note> notes)
+        public IReadOnlyList<Note> Search(string query) =>
+            GetAll().Where(note =>
+                note.Text.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                note.Tags.Any(tag => tag.Contains(query, StringComparison.OrdinalIgnoreCase))).ToList();
+
+        public Note? Find(Guid id) => _notes.FirstOrDefault(note => note.Id == id);
+
+        public void Add(Note note)
         {
-            SavedNotes = notes.ToList();
-            _notes.Clear();
-            _notes.AddRange(notes);
+            _notes.Add(note);
+            SavedNotes = _notes.ToList();
         }
+
+        public void Update(Note note)
+        {
+            var index = _notes.FindIndex(existing => existing.Id == note.Id);
+            if (index >= 0)
+            {
+                _notes[index] = note;
+                SavedNotes = _notes.ToList();
+            }
+        }
+
+        public bool Delete(Guid id)
+        {
+            var deleted = _notes.RemoveAll(note => note.Id == id) > 0;
+            if (deleted)
+            {
+                SavedNotes = _notes.ToList();
+            }
+
+            return deleted;
+        }
+
+        public int Count => _notes.Count;
     }
 }

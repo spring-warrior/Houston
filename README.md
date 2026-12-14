@@ -4,7 +4,7 @@ Wisdom Notes is a small C# console app for collecting personal insights, ideas, 
 
 ## Status
 
-**Milestone 5 implemented.** The app supports creating, organizing, searching, editing, deleting, and exporting notes with local persistence and tests.
+**Milestone 6 implemented.** The app supports creating, organizing, searching, editing, deleting, and exporting notes with SQLite persistence, safe JSON migration, and tests.
 
 ## Features
 
@@ -14,14 +14,16 @@ Wisdom Notes is a small C# console app for collecting personal insights, ideas, 
 - Edit a note by its displayed ID
 - Delete a note by its displayed ID, with confirmation
 - Export all notes to Markdown, including creation timestamps and tags
-- Local JSON persistence (notes survive restarts)
+- Local SQLite persistence with relational tags (notes survive restarts)
+- Automatic one-time migration from legacy JSON, with a `.bak` backup
 - Safe input handling (blank notes rejected, EOF/redirected input exits gracefully)
 
 ## Tech stack
 
 - C# / .NET 10 (`net10.0`)
 - Console app (single-user, local)
-- JSON file storage (atomic write)
+- SQLite (`Microsoft.Data.Sqlite`) storage
+- Repository abstraction for storage-independent business logic; JSON repository retained for legacy use
 - xUnit tests
 - GitHub Actions CI (`dotnet build` + `dotnet test`)
 
@@ -72,25 +74,33 @@ Note saved.
 
 ## Data storage
 
-By default, notes are stored in a local JSON file:
+By default, notes are stored in a local SQLite database:
 
-- **Default path:** `<LocalApplicationData>/WisdomNotes/notes.json`
-  - Linux (typical): `~/.local/share/WisdomNotes/notes.json`
-  - macOS (typical): `~/Library/Application Support/WisdomNotes/notes.json`
-  - Windows (typical): `%LOCALAPPDATA%\WisdomNotes\notes.json`
+- **Default path:** `<LocalApplicationData>/WisdomNotes/notes.db`
+  - Linux (typical): `~/.local/share/WisdomNotes/notes.db`
+  - macOS (typical): `~/Library/Application Support/WisdomNotes/notes.db`
+  - Windows (typical): `%LOCALAPPDATA%\WisdomNotes\notes.db`
 
-To use a custom storage file (useful for testing or a separate notebook):
+The first run also checks for `<LocalApplicationData>/WisdomNotes/notes.json`. If found, notes are imported in a SQLite transaction and the original is copied to `notes.json.bak` before import. Import completion is recorded in the database, so later runs do not repeat it. The original JSON remains unchanged. If import fails (for example, because the JSON is malformed), startup reports the error and the source and backup remain available for recovery.
+
+To use a custom database path (useful for testing or a separate notebook):
 
 ```bash
-dotnet run --project src/WisdomNotes/WisdomNotes.csproj -- /path/to/notes.json
+dotnet run --project src/WisdomNotes/WisdomNotes.csproj -- /path/to/notes.db
 ```
 
-To reset/delete all notes, remove the JSON file:
+For backward compatibility, a custom `.json` path is treated as the legacy import source and the SQLite database is created alongside it with a `.db` extension.
+
+To reset/delete all notes, remove the database file:
 
 ```bash
 # Linux (default location)
-rm -f ~/.local/share/WisdomNotes/notes.json
+rm -f ~/.local/share/WisdomNotes/notes.db
 ```
+
+### Storage architecture
+
+`NoteService` depends on `INoteRepository`, not a storage implementation. `SqliteNoteRepository` is used by the console app and performs CRUD and case-insensitive partial text/tag search in SQLite. `JsonNoteRepository` adapts the retained `JsonNoteStore` for legacy or test scenarios. SQLite initializes its `Notes`, `Tags`, and `NoteTags` tables automatically; tags are stored relationally and linked to notes.
 
 ## Project structure
 
@@ -98,14 +108,18 @@ rm -f ~/.local/share/WisdomNotes/notes.json
 .github/workflows/ci.yml          Build/test CI
 src/WisdomNotes/                  Console app
   Models/Note.cs                  Note model (Id, Text, CreatedAt, Tags)
-  Storage/INoteStore.cs           Storage abstraction
-  Storage/JsonNoteStore.cs        JSON file store (atomic writes)
+  Storage/INoteRepository.cs      Repository abstraction
+  Storage/SqliteNoteRepository.cs SQLite storage and JSON migration
+  Storage/JsonNoteRepository.cs   Legacy repository adapter
+  Storage/INoteStore.cs           Legacy JSON store contract
+  Storage/JsonNoteStore.cs        Legacy JSON file store (atomic writes)
   NoteService.cs                  Note operations (add/list/search/update/delete)
   MarkdownNoteExporter.cs         Markdown generation and file export
   ConsoleApp.cs                   Console menu/UI
   Program.cs                      App entry point
 tests/WisdomNotes.Tests/          xUnit tests
-  JsonNoteStoreTests.cs           Persistence/file behavior tests
+  JsonNoteStoreTests.cs           Legacy JSON persistence tests
+  SqliteNoteRepositoryTests.cs    SQLite CRUD, search, and migration tests
   NoteServiceTests.cs             Domain/service tests
   ConsoleAppTests.cs              Console flow tests
 WisdomNotes.sln                   Solution
@@ -115,7 +129,7 @@ WisdomNotes.sln                   Solution
 
 These decisions resolve the initial MVP open questions:
 
-- **Storage:** local JSON file (no database) for simplicity and portability.
+- **Storage:** local SQLite database, with automatic migration from the prior JSON file.
 - **Interface:** CLI only.
 - **Users:** single-user, local machine.
 - **Milestone 5 includes:** create, list, search text and tags, edit, delete, persistence, Markdown export.
@@ -126,7 +140,7 @@ These decisions resolve the initial MVP open questions:
 The MVP is considered complete when:
 
 - [x] A user can add a note from the console menu.
-- [x] Notes are persisted to a local JSON file and remain available after restart.
+- [x] Notes are persisted to a local SQLite database and remain available after restart.
 - [x] A user can list all saved notes.
 - [x] A user can search notes by keyword (case-insensitive).
 - [x] Notes support normalized tags, persisted across restarts and searchable.
@@ -134,7 +148,8 @@ The MVP is considered complete when:
 - [x] A user can edit an existing note without changing its ID or creation time.
 - [x] A user can delete an existing note after confirming.
 - [x] Empty/whitespace notes are not saved.
-- [x] Missing/corrupt storage file does not crash the app.
+- [x] Legacy JSON data is backed up and migrated transactionally.
+- [x] SQLite tables are created automatically on first run.
 - [x] Automated tests cover core storage and note operations.
 - [x] `dotnet build WisdomNotes.sln` succeeds with no warnings.
 - [x] `dotnet test WisdomNotes.sln` passes.
@@ -170,3 +185,4 @@ Run the published binary from `./artifacts/publish/linux-x64/`.
 - **M3 (done):** CI, editorconfig, release-ready docs, MVP acceptance criteria
 - **M4 (done):** edit/delete notes with persistence and confirmation
 - **M5 (done):** tags, rich search, Markdown export
+- **M6 (done):** SQLite repository, relational tags, safe JSON migration, repository integration tests
